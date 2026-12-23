@@ -1,0 +1,9 @@
+process.env.NODE_ENV = 'test';
+process.env.LOG_LEVEL = 'silent';
+process.env.SWAGGER_ENABLED = 'true';
+process.env.OTP_DEBUG_RETURN_CODE = 'true';
+process.env.DATABASE_URL ??= 'postgresql://postgres:postgres@localhost:5432/spatryx_test';
+process.env.JWT_ACCESS_SECRET ??= 'test-access-secret-0123456789abcdef0123456789';
+process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-0123456789abcdef0123456789';
+process.env.ADMIN_JWT_ACCESS_SECRET ??= 'test-admin-access-0123456789abcdef0123456789';
+process.env.ADMIN_JWT_REFRESH_SECRET ??= 'test-admin-refresh-0123456789abcdef0123456789';

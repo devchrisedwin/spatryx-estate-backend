@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+pino*.log
+
+# Prisma
+prisma/*.db
+prisma/*.db-journal
+prisma/migrations/**/migration_lock.toml.bak
+# Generated Prisma Client (run `npm run prisma:generate`)
+src/generated/
+
+# Uploads / local storage
+uploads/
+storage/
+tmp/
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Misc
+.cache/
+*.pem
+*.key
