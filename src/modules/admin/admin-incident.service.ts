@@ -11,6 +11,7 @@ import { prisma } from '../../database/prisma.js';
 import { AppError, ConflictError, NotFoundError } from '../../shared/errors/index.js';
 import { logger } from '../../shared/services/logger.js';
 import { recordAuditLog } from '../../shared/services/audit.service.js';
+import { withDatabaseRetry } from '../../shared/utils/database-retry.js';
 import type { AdminContext } from './admin.helpers.js';
 import type { IncidentListQuery } from './admin-monitoring.validation.js';
 
@@ -24,6 +25,7 @@ const recoverableActions = new Set<string>();
 const AUTO_RESOLVABLE_CATEGORIES = new Set<IncidentCategory>(['EXTERNAL', 'RATE_LIMIT']);
 const AUTO_RESOLVABLE_DATABASE_CODES = new Set(['DATABASE_UNAVAILABLE']);
 const AUTO_RESOLVE_WINDOW_MS = 15 * 60 * 1000;
+const INCIDENT_DB_RETRY = { maxAttempts: 2, baseDelayMs: 300, maxDelayMs: 2_000 } as const;
 
 function isAutoResolvable(category: IncidentCategory, code: string): boolean {
   return (
@@ -312,31 +314,29 @@ export function reportRateLimitIncident(request: Request): void {
 }
 
 export async function loadRecoverableActions(): Promise<void> {
-  try {
-    const recent = await prisma.incident.findMany({
-      where: {
-        status: 'UNRESOLVED',
-        lastSeenAt: { gte: new Date(Date.now() - AUTO_RESOLVE_WINDOW_MS) },
-        OR: [
-          { category: { in: [...AUTO_RESOLVABLE_CATEGORIES] } },
-          {
-            category: 'DATABASE',
-            code: { in: [...AUTO_RESOLVABLE_DATABASE_CODES] },
-          },
-        ],
-      },
-      select: { actionKey: true },
-      distinct: ['actionKey'],
-    });
-    for (const incident of recent) {
-      recoverableActions.add(incident.actionKey);
-    }
-    if (recent.length > 0) {
-      logger.info({ count: recent.length }, 'Loaded recoverable incident actions');
-    }
-  } catch (error) {
-    logger.error({ err: error }, 'Failed to load recoverable incident actions');
+  const recent = await withDatabaseRetry(
+    () =>
+      prisma.incident.findMany({
+        where: {
+          status: 'UNRESOLVED',
+          lastSeenAt: { gte: new Date(Date.now() - AUTO_RESOLVE_WINDOW_MS) },
+          OR: [
+            { category: { in: [...AUTO_RESOLVABLE_CATEGORIES] } },
+            {
+              category: 'DATABASE',
+              code: { in: [...AUTO_RESOLVABLE_DATABASE_CODES] },
+            },
+          ],
+        },
+        select: { actionKey: true },
+        distinct: ['actionKey'],
+      }),
+    { ...INCIDENT_DB_RETRY, operationName: 'admin.loadRecoverableActions' },
+  );
+  for (const incident of recent) {
+    recoverableActions.add(incident.actionKey);
   }
+  logger.info({ count: recent.length }, 'Loaded recoverable incident actions');
 }
 
 export async function recoverSuccessfulRequest(request: Request): Promise<void> {

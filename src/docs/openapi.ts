@@ -564,6 +564,19 @@ export function buildOpenApiDocument(app?: Express): Record<string, unknown> {
     }
   }
 
+  const serverUrls = new Set<string>();
+  const servers: Array<{ url: string; description: string }> = [];
+  const addServer = (url: string, description: string) => {
+    const normalized = url.replace(/\/+$/, '');
+    if (!normalized || serverUrls.has(normalized)) return;
+    serverUrls.add(normalized);
+    servers.push({ url: normalized, description });
+  };
+
+  addServer(env.APP_BASE_URL, 'Current environment');
+  addServer('https://spatryx-estate-backend.onrender.com', 'Live (Render)');
+  addServer('http://localhost:4000', 'Local development');
+
   return {
     openapi: '3.0.3',
     info: {
@@ -574,7 +587,7 @@ export function buildOpenApiDocument(app?: Express): Record<string, unknown> {
         'Customer endpoints accept a customer JWT; admin endpoints require a separate admin JWT ' +
         'with a distinct audience. Use the Authorize button to set a bearer token.',
     },
-    servers: [{ url: env.APP_BASE_URL, description: 'Current environment' }],
+    servers,
     tags: TAGS,
     components: {
       securitySchemes: {

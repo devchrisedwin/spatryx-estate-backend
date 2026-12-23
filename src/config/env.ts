@@ -89,6 +89,14 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(200),
 
+  DB_POOL_MAX: z.coerce.number().int().positive().max(50).default(5),
+  DB_POOL_IDLE_TIMEOUT_MS: z.coerce.number().int().nonnegative().default(30_000),
+  DB_CONNECTION_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  DB_QUERY_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
+  DB_RETRY_MAX_ATTEMPTS: z.coerce.number().int().min(0).max(10).default(3),
+  DB_RETRY_BASE_DELAY_MS: z.coerce.number().int().positive().default(500),
+  DB_RETRY_MAX_DELAY_MS: z.coerce.number().int().positive().default(5_000),
+
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   LOG_PRETTY: booleanString.default(false),
 
